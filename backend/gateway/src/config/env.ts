@@ -10,6 +10,7 @@ const schema = z.object({
   AUTH_SERVICE_URL: z.url().default("http://localhost:4001"),
   BILLING_SERVICE_URL: z.url().default("http://localhost:4002"),
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
+  INTERNAL_API_KEY: z.string().min(16),
 });
 
 export const env = schema.parse(process.env);
