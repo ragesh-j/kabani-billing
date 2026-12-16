@@ -4,9 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-  "dev": "tsx watch src/index.ts",
-  "build": "tsc",
-  "start": "node dist/index.js"
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
   },
   "keywords": [],
   "author": "",
@@ -17,5 +17,9 @@
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "bullmq": "^6.7.14",
+    "ioredis": "^6.2.0"
   }
 }

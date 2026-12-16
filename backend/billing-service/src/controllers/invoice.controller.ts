@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CustomerModel } from "../models/customer.model";
 import { InvoiceModel } from "../models/invoice.model";
 import { nextInvoiceNumber } from "../services/invoice-number";
+import { enqueueInvoiceCreated } from "../queues/notification.queue";
 import { calculateInvoice } from "../utils/money";
 import { ok, fail } from "../utils/api-response";
 
@@ -42,9 +43,8 @@ export async function createInvoice(req: Request, res: Response) {
   const uid = userId(res);
   const { customerId, items } = req.body;
 
-  if (!(await CustomerModel.exists({ _id: customerId, userId: uid }))) {
-    return fail(res, 404, "Customer not found");
-  }
+  const customer = await CustomerModel.findOne({ _id: customerId, userId: uid }).select("name");
+  if (!customer) return fail(res, 404, "Customer not found");
 
   const calculated = calculateInvoice(items);
   const number = await nextInvoiceNumber(uid);
@@ -56,7 +56,18 @@ export async function createInvoice(req: Request, res: Response) {
   });
   await invoice.populate(withCustomer);
 
-  // Task 5: enqueue the notification job here (after the invoice is saved)
+  // Only after the invoice is saved. A queue failure must never fail the invoice.
+  try {
+    await enqueueInvoiceCreated({
+      userId: uid,
+      invoiceId: invoice.id,
+      invoiceNumber: invoice.number,
+      customerName: customer.name,
+      total: invoice.total,
+    });
+  } catch (err) {
+    console.error("Failed to enqueue notification job", err);
+  }
 
   return ok(res, invoice, 201);
 }
