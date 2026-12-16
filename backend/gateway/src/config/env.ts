@@ -11,6 +11,7 @@ const schema = z.object({
   BILLING_SERVICE_URL: z.url().default("http://localhost:4002"),
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
   INTERNAL_API_KEY: z.string().min(16),
+  REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
 });
 
 export const env = schema.parse(process.env);

@@ -1,5 +1,5 @@
 import { NotificationModel } from "../models/notification.model";
-
+import { emitToUser } from "../realtime/emitter";
 export type InvoiceCreatedJob = {
   userId: string;
   invoiceId: string;
@@ -32,8 +32,18 @@ export async function processInvoiceCreated(data: InvoiceCreatedJob) {
     { upsert: true, new: true }
   );
 
-  // Task 6: emit the Socket.IO event to notification.userId here.
-  // It runs on every attempt, so a retry after a failed emit still delivers.
+    // Saved first, then pushed live. If the emit throws, BullMQ retries; the
+  // save is idempotent, so a retry never creates a second notification.
+  emitToUser(data.userId, "notification:new", {
+    id: String(notification._id),
+    type: notification.type,
+    title: notification.title,
+    message: notification.message,
+    data: notification.data,
+    read: notification.read,
+    createdAt: notification.createdAt,
+  });
 
   return { notificationId: String(notification._id) };
+
 }

@@ -1,3 +1,4 @@
+import http from "http";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -5,6 +6,7 @@ import { rateLimit } from "express-rate-limit";
 import { env } from "./config/env";
 import { proxyRouter } from "./routes/proxy.routes";
 import { errorHandler } from "./middleware/error-handler";
+import { createSocketServer } from "./socket";
 
 const app = express();
 
@@ -22,4 +24,9 @@ app.get("/health", (_req, res) => {
 app.use(proxyRouter);
 app.use(errorHandler);
 
-app.listen(env.GATEWAY_PORT, () => console.log(`gateway on :${env.GATEWAY_PORT}`));
+// Express and Socket.IO share one HTTP server (and one port)
+const server = http.createServer(app);
+createSocketServer(server);
+
+
+server.listen(env.GATEWAY_PORT, () => console.log(`gateway on :${env.GATEWAY_PORT}`));
