@@ -8,7 +8,7 @@ import { calculateInvoice } from "../utils/money";
 import { ok, fail } from "../utils/api-response";
 
 const userId = (res: Response) => res.locals.userId as string;
-const withCustomer = { path: "customer", select: "name email" };
+const withCustomer = { path: "customer", select: "name email" }; // populated docs keep _id
 
 // unitPrice is in paise (integer). Limits keep totals within safe-integer range.
 const lineItemSchema = z.object({
