@@ -3,7 +3,8 @@
 A mini billing system: customers, invoices with line items, a dashboard, and
 real-time notifications. Built as independent services behind an API gateway.
 
-**Live app:** [https://your-domain.com](https://your-domain.com)
+**Live app:** https://candidate1.kabanitech.com
+**API:** https://candidate1-api.kabanitech.com
 **Demo login:** `admin@kabani.test` / `Admin@12345` (shared securely with the panel)
 
 ## Architecture
@@ -124,18 +125,21 @@ Status codes: 200/201 success, 400 validation, 401 auth, 404 not found, 409 conf
 ## Deployment
 
 - **Docker:** `backend/Dockerfile` (shared, one `SERVICE` build arg), `frontend/web/Dockerfile`, `docker-compose.yml`. MongoDB and Redis use named volumes.
-- **Nginx:** `infra/nginx/kabani.conf` proxies `/` to the frontend and `/api`, `/auth`, `/socket.io` to the gateway, with WebSocket upgrade headers. HTTPS via Certbot.
+- **Nginx:** `infra/nginx/kabani.conf` has two server blocks. `candidate1.kabanitech.com` goes to the frontend (:3000). `candidate1-api.kabanitech.com` goes to the gateway (:4000), including Socket.IO with WebSocket upgrade headers. HTTPS via Certbot.
 - **CI/CD:** `.github/workflows/ci-cd.yml` runs lint, build (type-checks every service) and compose validation on every push and PR. A push to `main` that passes deploys over SSH (rsync, then `docker compose up -d --build`) and verifies the gateway health endpoint.
 - **Secrets:** GitHub Actions secrets `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`. The server's `.env` is never overwritten by a deploy.
 - **Server steps:** see "Server setup" below.
 
-### Server setup (one time)
+### Server setup (one time, Amazon Linux 2023)
 
-1. Point a DNS A record at the server.
-2. Install Docker, Nginx, Certbot. Open only ports 22, 80, 443 (`ufw`).
-3. Create `~/kabani-billing/.env` with `JWT_SECRET`, `INTERNAL_API_KEY`, `CORS_ORIGIN` and `NEXT_PUBLIC_API_URL` set to the https domain.
+1. Point DNS A records for both domains at the server.
+2. Install Docker, Docker Compose and Nginx. Install Certbot in a Python venv (`/opt/certbot`). Allow ports 22, 80 and 443 in the AWS security group.
+3. Create `~/kabani-billing/.env` with `JWT_SECRET`, `INTERNAL_API_KEY`, `CORS_ORIGIN=https://candidate1.kabanitech.com` and `NEXT_PUBLIC_API_URL=https://candidate1-api.kabanitech.com`.
 4. Add the three GitHub secrets, push to `main`, then run `docker compose exec auth-service node dist/seed.js` once.
-5. Install the Nginx config and run `certbot --nginx -d <domain> --redirect`.
+5. Copy `infra/nginx/kabani.conf` to `/etc/nginx/conf.d/`, reload Nginx, then run `certbot --nginx -d candidate1.kabanitech.com -d candidate1-api.kabanitech.com --redirect`.
+6. Add a cron job for `certbot renew`.
+
+The deploy pipeline does not update Nginx. Apply Nginx changes manually.
 
 ## Project structure
 
