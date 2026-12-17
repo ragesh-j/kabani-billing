@@ -29,7 +29,7 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "http-proxy-middleware": "^3.0.11",
-    "ioredis": "^6.2.0",
+    "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.3",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"
