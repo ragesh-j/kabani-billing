@@ -18,7 +18,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !!tokenStore.get());
 
   const logout = useCallback(() => {
     tokenStore.clear();
@@ -27,16 +27,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   // Restore the session on page load
-  useEffect(() => {
-    if (!tokenStore.get()) {
-      setLoading(false);
-      return;
-    }
-    api<User>("/auth/me")
-      .then(setUser)
-      .catch(() => tokenStore.clear())
-      .finally(() => setLoading(false));
-  }, []);
+useEffect(() => {
+  if (!tokenStore.get()) return;
+  api<User>("/auth/me")
+    .then(setUser)
+    .catch(() => tokenStore.clear())
+    .finally(() => setLoading(false));
+}, []);
 
   // The API client fires this when the token is rejected
   useEffect(() => {

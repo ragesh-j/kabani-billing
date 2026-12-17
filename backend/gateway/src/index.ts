@@ -9,7 +9,7 @@ import { errorHandler } from "./middleware/error-handler";
 import { createSocketServer } from "./socket";
 
 const app = express();
-
+app.set("trust proxy", 1);
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }));

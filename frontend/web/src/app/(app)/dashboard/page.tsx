@@ -18,15 +18,21 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState("");
 
-  const load = useCallback(() => {
-    setError("");
-    setStats(null);
-    api<Stats>("/api/dashboard")
-      .then(setStats)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load dashboard"));
-  }, []);
+ const fetchStats = useCallback(() => {
+  api<Stats>("/api/dashboard")
+    .then(setStats)
+    .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load dashboard"));
+}, []);
 
-  useEffect(load, [load]);
+useEffect(() => {
+  fetchStats();
+}, [fetchStats]);
+
+const retry = () => {
+  setError("");
+  setStats(null);
+  fetchStats();
+};
 
   const cards = stats && [
     { label: "Invoices", value: String(stats.invoiceCount), hint: "Total created", icon: FileText, tone: "bg-slate-100 text-slate-700" },
@@ -45,7 +51,7 @@ export default function DashboardPage() {
           <span className="flex items-center gap-2">
             <AlertCircle size={16} aria-hidden /> {error}
           </span>
-          <button onClick={load} className="font-medium underline">
+          <button onClick={retry} className="font-medium underline">
             Retry
           </button>
         </div>

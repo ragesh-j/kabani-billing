@@ -16,15 +16,21 @@ export default function CustomersPage() {
   const [query, setQuery] = useState("");
   const [modal, setModal] = useState<ModalState>(undefined);
 
-  const load = useCallback(() => {
-    setError("");
-    setCustomers(null);
-    api<Customer[]>("/api/customers")
-      .then(setCustomers)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load customers"));
-  }, []);
+const fetchCustomers = useCallback(() => {
+  api<Customer[]>("/api/customers")
+    .then(setCustomers)
+    .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load customers"));
+}, []);
 
-  useEffect(load, [load]);
+useEffect(() => {
+  fetchCustomers();
+}, [fetchCustomers]);
+
+const retry = () => {
+  setError("");
+  setCustomers(null);
+  fetchCustomers();
+};
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -66,7 +72,7 @@ export default function CustomersPage() {
           <span className="flex items-center gap-2">
             <AlertCircle size={16} aria-hidden /> {error}
           </span>
-          <button onClick={load} className="font-medium underline">
+          <button onClick={retry} className="font-medium underline">
             Retry
           </button>
         </div>

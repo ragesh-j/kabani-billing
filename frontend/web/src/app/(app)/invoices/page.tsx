@@ -20,15 +20,21 @@ export default function InvoicesPage() {
   const [status, setStatus] = useState<string>("");
   const [error, setError] = useState("");
 
-  const load = useCallback(() => {
-    setError("");
-    setInvoices(null);
-    api<Invoice[]>(`/api/invoices${status ? `?status=${status}` : ""}`)
-      .then(setInvoices)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load invoices"));
-  }, [status]);
+ const fetchInvoices = useCallback(() => {
+  api<Invoice[]>(`/api/invoices${status ? `?status=${status}` : ""}`)
+    .then(setInvoices)
+    .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load invoices"));
+}, [status]);
 
-  useEffect(load, [load]);
+useEffect(() => {
+  fetchInvoices();
+}, [fetchInvoices]);
+
+const retry = () => {
+  setError("");
+  setInvoices(null);
+  fetchInvoices();
+};
 
   const newButton = (
     <Link href="/invoices/new" className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
@@ -48,7 +54,11 @@ export default function InvoicesPage() {
 
       <div className="mt-6 inline-flex rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Filter by status">
         {filters.map((f) => (
-          <button key={f.value} onClick={() => setStatus(f.value)} aria-pressed={status === f.value}
+          <button key={f.value} onClick={() => {
+              setStatus(f.value);
+              setInvoices(null);
+              setError("");
+            }} aria-pressed={status === f.value}
             className={`rounded-md px-3 py-1.5 text-sm font-medium ${status === f.value ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
             {f.label}
           </button>
@@ -58,7 +68,7 @@ export default function InvoicesPage() {
       {error && (
         <div role="alert" className="mt-6 flex items-center justify-between rounded-lg bg-red-50 p-4 text-sm text-red-700">
           <span className="flex items-center gap-2"><AlertCircle size={16} aria-hidden /> {error}</span>
-          <button onClick={load} className="font-medium underline">Retry</button>
+          <button onClick={retry} className="font-medium underline">Retry</button>
         </div>
       )}
 

@@ -1,0 +1,84 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint --workspace=frontend/web
+
+      - name: Build all services (type-checks the backends)
+        run: npm run build --workspaces --if-present
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+        env:
+          JWT_SECRET: ci-placeholder-secret-value
+          INTERNAL_API_KEY: ci-placeholder-internal-key
+
+  deploy:
+    name: Deploy to server
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copy code to the server
+        run: |
+          ssh "$SSH_USER@$SSH_HOST" "mkdir -p ~/kabani-billing"
+          rsync -az --delete \
+            --exclude '.git' --exclude 'node_modules' --exclude '.next' \
+            --exclude 'dist' --exclude '.env' \
+            ./ "$SSH_USER@$SSH_HOST:kabani-billing/"
+
+      - name: Build and restart containers
+        run: ssh "$SSH_USER@$SSH_HOST" "cd ~/kabani-billing && docker compose up -d --build --remove-orphans && docker image prune -f"
+
+      - name: Verify the deployment
+        run: |
+          ssh "$SSH_USER@$SSH_HOST" 'cd ~/kabani-billing
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:4000/health; then
+                echo; docker compose ps; exit 0
+              fi
+              sleep 5
+            done
+            docker compose ps
+            docker compose logs --tail 50
+            exit 1'

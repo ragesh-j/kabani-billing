@@ -18,14 +18,20 @@ export default function InvoiceDetailPage() {
   const [confirming, setConfirming] = useState(false);
   const [paying, setPaying] = useState(false);
 
-  const load = useCallback(() => {
-    setError("");
-    api<Invoice>(`/api/invoices/${id}`)
-      .then(setInvoice)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load invoice"));
-  }, [id]);
+ const fetchInvoice = useCallback(() => {
+  api<Invoice>(`/api/invoices/${id}`)
+    .then(setInvoice)
+    .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load invoice"));
+}, [id]);
 
-  useEffect(load, [load]);
+useEffect(() => {
+  fetchInvoice();
+}, [fetchInvoice]);
+
+const retry = () => {
+  setError("");
+  fetchInvoice();
+};
 
   async function markPaid() {
     setPaying(true);
@@ -54,7 +60,7 @@ export default function InvoiceDetailPage() {
         {back}
         <div role="alert" className="flex items-center justify-between rounded-lg bg-red-50 p-4 text-sm text-red-700">
           <span className="flex items-center gap-2"><AlertCircle size={16} aria-hidden /> {error}</span>
-          <button onClick={load} className="font-medium underline">Retry</button>
+          <button onClick={retry} className="font-medium underline">Retry</button>
         </div>
       </div>
     );
