@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { AppShell } from "@/components/app-shell";
-
+import { NotificationsProvider } from "@/context/notifications-context";
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -22,5 +22,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
     );
   }
 
-  return <AppShell>{children}</AppShell>;
+  return <NotificationsProvider> 
+               <AppShell>{children}</AppShell>;
+          </NotificationsProvider>;
 }

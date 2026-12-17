@@ -26,3 +26,13 @@ export type Invoice = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type AppNotification = {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  data: { invoiceId?: string; invoiceNumber?: string; total?: number };
+  read: boolean;
+  createdAt: string;
+};

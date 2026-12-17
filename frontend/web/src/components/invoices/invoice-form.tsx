@@ -97,10 +97,18 @@ export function InvoiceForm({ invoice }: { invoice?: Invoice }) {
         method: invoice ? "PUT" : "POST",
         body: JSON.stringify({ customerId, items: parsed.map((p) => p.item) }),
       });
-      toast.success(invoice ? "Invoice updated" : `Invoice ${saved.number} created`);
-      router.push(`/invoices/${saved.id}`);
+     toast.success(invoice ? "Invoice updated" : `Invoice ${saved.number} created`);
+      if (!invoice) {
+        // Reset the form so the next "New invoice" starts clean
+        setCustomerId("");
+        setRows([blankRow()]);
+        setRowErrors({});
+        setCustomerError("");
+      }
+     router.push(invoice ? `/invoices/${saved.id}` : "/invoices");
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "Something went wrong");
+    }finally {
       setSaving(false);
     }
   }

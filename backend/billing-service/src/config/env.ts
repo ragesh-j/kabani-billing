@@ -10,6 +10,7 @@ const schema = z.object({
   BILLING_MONGO_DB: z.string().default("kabani_billing"),
   INTERNAL_API_KEY: z.string().min(16),
   REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
+  NOTIFICATIONS_MONGO_DB: z.string().default("kabani_notifications"),
 });
 
 export const env = schema.parse(process.env);
